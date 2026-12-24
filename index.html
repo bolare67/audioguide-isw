@@ -106,7 +106,8 @@ function afficher(){
   const v=$('vignette');v.innerHTML=NOTE;v.hidden=false;
   if(arret.photo){const i=new Image();i.alt=arret.titre;i.onerror=()=>v.innerHTML=NOTE;i.src=arret.photo;v.replaceChildren(i)}
   const l=[memo.lire(),...Object.keys(NOMS)].find(x=>arret.audio[x]);
-  if(l)charger(l,false);else message('L’audio de cet arrêt n’est pas encore disponible.');
+  // Lecture tentée dès l'ouverture : si le téléphone la bloque, le visiteur touche lecture.
+  if(l)charger(l,true);else message('L’audio de cet arrêt n’est pas encore disponible.');
 }
 const etat=()=>{$('pp').innerHTML=A.paused?PLAY:PAUSE;$('pp').setAttribute('aria-label',A.paused?'Écouter':'Pause')};
 $('pp').onclick=()=>A.paused?A.play().catch(()=>{}):A.pause();
