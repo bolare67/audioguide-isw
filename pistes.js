@@ -49,7 +49,7 @@ const ARRETS = [
   "titre": "Marème Diarra",
   "photo": "photos/3-1.jpg?v=ca83be1a",
   "audio": {
-   "wo": "audio/3-1-wo.mp3?v=c76dc714",
+   "wo": "audio/3-1-wo.m4a?v=bb6422be",
    "fr": "audio/3-1-fr.m4a?v=214a19da"
   }
  },

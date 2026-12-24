@@ -119,6 +119,9 @@ A.onloadedmetadata=()=>$('d').textContent=fmt(A.duration);
 A.onplay=()=>{etat();canal?.postMessage('pause')};A.onpause=A.onended=etat;
 if(canal)canal.onmessage=()=>A.pause();
 A.onerror=()=>{const s=A.getAttribute('src');if(s){etat();message('Le son ne se charge pas. Vérifiez la connexion Internet.','Réessayer',()=>{$('msg').hidden=true;A.src=s;A.play().catch(()=>{})})}};
+// Les codes QR ouvrent ?a=3-1. Les anciens liens #3-1 restent valables.
+const scanne=new URLSearchParams(location.search).get('a');
+if(scanne&&!location.hash)history.replaceState(null,'','#'+encodeURIComponent(scanne));
 etat();addEventListener('hashchange',afficher);afficher();
 </script>
 </body>
