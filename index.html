@@ -30,13 +30,22 @@ button{cursor:pointer;border:0;background:none}
 #langues :disabled{color:var(--mute);opacity:.6;cursor:default}
 svg{width:2rem;height:2rem;fill:currentColor;flex:none}
 #lecteur{margin-top:1.3rem}
-#pp{display:grid;place-items:center;flex:none;width:5.5rem;height:5.5rem;border-radius:50%;background:var(--acc);color:var(--on)}
-#pp svg{width:3rem;height:3rem}
-#pos{width:100%;height:2.4rem;margin:0;accent-color:var(--acc)}
+/* Barre de lecture dans le style de VLC : boutons blancs, symboles et piste gris. */
+.barre{margin-top:.9rem;padding:.8rem .8rem .5rem;border-radius:12px;background:#e3e3e3;color:#444}
+#pp{display:grid;place-items:center}
+#pp svg{width:2.6rem;height:2.6rem}
+/* --p : avancement, de 0 à 1. La partie écoutée est en gris plus foncé. */
+#pos{-webkit-appearance:none;appearance:none;display:block;width:100%;height:2.4rem;margin:0;background:none;cursor:pointer}
+#pos::-webkit-slider-runnable-track{box-sizing:border-box;height:1.15rem;border:1px solid #999;border-radius:5px;background:linear-gradient(to right,#949494 calc(.8rem + (100% - 1.6rem)*var(--p,0)),#c6c6c6 0)}
+#pos::-moz-range-track{box-sizing:border-box;height:1.15rem;border:1px solid #999;border-radius:5px;background:linear-gradient(to right,#949494 calc(.8rem + (100% - 1.6rem)*var(--p,0)),#c6c6c6 0)}
+#pos::-webkit-slider-thumb{-webkit-appearance:none;margin-top:calc(-.225rem - 1px);box-sizing:border-box;width:1.6rem;height:1.6rem;border:1px solid #999;border-radius:50%;background:#fff;box-shadow:0 1px 2px #0005}
+#pos::-moz-range-thumb{box-sizing:border-box;width:1.6rem;height:1.6rem;border:1px solid #999;border-radius:50%;background:#fff;box-shadow:0 1px 2px #0005}
 .ligne{display:flex;justify-content:space-between;align-items:center}
-.temps{font-size:.95rem;font-variant-numeric:tabular-nums;color:var(--mute)}
-#recul,#avance{flex:1;min-height:3.2rem;border-radius:8px;background:var(--haut);font-weight:600}
-.commandes{margin:1rem 0 .4rem;gap:1rem;justify-content:center}
+.temps{font-size:.95rem;font-variant-numeric:tabular-nums}
+.commandes button{flex:1;height:4rem;background:#fff;font-weight:600}
+.commandes button:active{background:#eee}
+.commandes button:focus-visible{outline-offset:-3px}
+.commandes{gap:1px;margin-bottom:.4rem;border-radius:8px;box-shadow:0 1px 2px #0004;overflow:hidden;background:#d0d0d0}
 #msg{margin-top:1.5rem;padding:1rem 1.2rem;border-radius:10px;background:var(--haut)}
 #msg button{display:block;padding:.6rem 0 0;color:var(--lien);text-decoration:underline;text-underline-offset:4px}
 #pied{margin-top:auto;padding-top:2.5rem}
@@ -53,8 +62,8 @@ li a{display:flex;align-items:center;min-height:3.6rem;border-bottom:1px solid v
 .arret #msg{margin-top:.8rem;padding:.7rem 1rem}
 .arret #pied{padding-top:.2rem}
 @media (max-height:520px){
-  #pp{width:4.2rem;height:4.2rem}#pp svg{width:2.2rem;height:2.2rem}
-  .commandes{margin:.5rem 0 .1rem}#pos{height:1.9rem}
+  .barre{margin-top:.5rem;padding:.6rem .7rem .3rem}
+  .commandes{margin-bottom:.2rem}.commandes button{height:3.2rem}#pos{height:2rem}
   .arret main{padding-top:.6rem}
   .arret #lecteur{margin-top:.5rem}
 }
@@ -76,9 +85,11 @@ li a{display:flex;align-items:center;min-height:3.6rem;border-bottom:1px solid v
   <ul id="liste" hidden></ul>
   <section id="lecteur" aria-label="Lecteur audio" hidden>
     <div id="langues" role="group" aria-label="Langue"></div>
+    <div class="barre">
     <div class="ligne commandes"><button id="recul" aria-label="Reculer de 10 secondes">−10 s</button><button id="pp"></button><button id="avance" aria-label="Avancer de 10 secondes">+10 s</button></div>
     <input id="pos" type="range" min="0" max="100" step="0.1" value="0" aria-label="Position dans l’audio">
     <div class="ligne"><span class="temps" id="t">0:00</span><span class="temps" id="d">0:00</span></div>
+    </div>
   </section>
   <div id="msg" role="alert" hidden></div>
   <p id="pied"><a href="#">Tous les arrêts</a></p>
@@ -96,6 +107,7 @@ const NOMS={wo:'Wolof',fr:'Français'};
 const memo={lire(){try{return localStorage.getItem('langue')}catch{return null}},ecrire(l){try{localStorage.setItem('langue',l)}catch{}}};
 // Chaque scan peut ouvrir un nouvel onglet : lancer un arrêt met les autres onglets en pause.
 const canal='BroadcastChannel' in window?new BroadcastChannel('audioguide'):null;
+const avance=p=>{$('pos').value=p;$('pos').style.setProperty('--p',p/100)};
 let arret=null;
 
 function message(texte,bouton,action){
@@ -105,7 +117,7 @@ function message(texte,bouton,action){
 }
 function charger(l,jouer){
   $('lecteur').hidden=false;$('msg').hidden=true;
-  $('pos').value=0;$('t').textContent=$('d').textContent='0:00';
+  avance(0);$('t').textContent=$('d').textContent='0:00';
   A.src=arret.audio[l];
   $('langues').replaceChildren(...Object.keys(NOMS).map(x=>{const b=document.createElement('button');b.textContent=NOMS[x];b.lang=x;b.disabled=!arret.audio[x];b.setAttribute('aria-pressed',x===l);
     b.onclick=()=>{if(x!==l){memo.ecrire(x);charger(x,true);$('langues').querySelector('[aria-pressed=true]').focus()}};return b}));
@@ -136,8 +148,8 @@ const etat=()=>{$('pp').innerHTML=A.paused?PLAY:PAUSE;$('pp').setAttribute('aria
 $('pp').onclick=()=>A.paused?A.play().catch(()=>{}):A.pause();
 $('recul').onclick=()=>A.currentTime=Math.max(0,A.currentTime-10);
 $('avance').onclick=()=>{if(A.duration)A.currentTime=Math.min(A.duration,A.currentTime+10)};
-$('pos').oninput=()=>{if(A.duration)A.currentTime=$('pos').value/100*A.duration};
-A.ontimeupdate=()=>{$('t').textContent=fmt(A.currentTime);if(A.duration)$('pos').value=A.currentTime/A.duration*100;$('pos').setAttribute('aria-valuetext',fmt(A.currentTime)+' sur '+fmt(A.duration))};
+$('pos').oninput=()=>{const p=$('pos').value;avance(p);if(A.duration)A.currentTime=p/100*A.duration};
+A.ontimeupdate=()=>{$('t').textContent=fmt(A.currentTime);if(A.duration)avance(A.currentTime/A.duration*100);$('pos').setAttribute('aria-valuetext',fmt(A.currentTime)+' sur '+fmt(A.duration))};
 A.onloadedmetadata=()=>$('d').textContent=fmt(A.duration);
 A.onplay=()=>{etat();canal?.postMessage('pause')};A.onpause=A.onended=etat;
 if(canal)canal.onmessage=()=>A.pause();
